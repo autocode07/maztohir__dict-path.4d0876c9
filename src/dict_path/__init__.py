@@ -11,39 +11,6 @@ class DictPath(UserDict):
 		DicPath is a normal dict but you can extract and inject the complex nested dict only using Path.
 	"""
 
-	# FIX wrong behavior of standard library
-	# <a>.pop(<b>, None) returns key error, if <b> not in <a>.
-	# This fixes it.
-	def pop(self, key, *args):
-		return self.data.pop(key, *args)
-
-	def __init__(self, dictionary: dict = {}, deep_copy: bool = False):
-		"""
-			Accept python dict or DictPath.
-		"""
-		if isinstance(dictionary, DictPath):
-			self.data = dictionary.data
-		elif isinstance(dictionary, dict):
-			self.data = dictionary
-		else:
-			raise Exception("dictionary must be a dict")
-		if deep_copy:
-			self.data = copy.deepcopy(self.data)
-
-	@property
-	def dict(self) -> dict:
-		"""
-			Returns a reference to the dict.
-		"""
-		return self.data
-
-	@property
-	def deepcopy(self) -> DictPath:
-		"""
-			Create a complete copy of a DictPath
-		"""
-		return DictPath(self, deep_copy=True)
-
 	def __repr__(self) -> str:
 		"""
 			Returns a pretty indented json string representation.
@@ -51,34 +18,6 @@ class DictPath(UserDict):
 		dump = json.dumps(self.data, indent=2, sort_keys=True)
 		return f"DictPath({dump})"
 		
-	def clean_path(self, path):
-		path = path[1:] if path.startswith('/') else path
-		return path.split('/')
-
-	def get(self, path: str) -> Union[DictPath, Any]:
-		"""
-			Get the value of the dictionary at the given path
-			dict.get("foo/bar/foo1/bar1") is like calling dict["foo"]["bar"]["foo1"]["bar1"].
-			Invalid paths return None without error.
-		"""
-		path = self.clean_path(path)
-		if path == "":
-			return self
-		current = self.data
-		for attr in path:
-			if isinstance(current, dict):
-				print(current, attr)
-				current = current.get(attr)
-			elif isinstance(current, list):
-				print(current, attr)
-				current = current[int(attr)]
-			elif current is None:
-				return None
-			else:
-				raise Exception(f"Your path is not a path of dicts (value at key {attr} is of type {type(current)})")
-		if isinstance(current, dict):
-			return DictPath(current)
-		return current
 
 	def set(self, path: str, value=None):
 		"""
@@ -108,10 +47,71 @@ class DictPath(UserDict):
 		path = "/".join(list(path)) if isinstance(path, tuple) else path
 		return self.get(path)
 
+	# FIX wrong behavior of standard library
+	# <a>.pop(<b>, None) returns key error, if <b> not in <a>.
+	# This fixes it.
+	def pop(self, key, *args):
+		return self.data.pop(key, *args)
+	def clean_path(self, path):
+		path = path[1:] if path.startswith('/') else path
+		return path.split('/')
+
 	def __setitem__(self, path, value):
 		""" Subscript for <DictPath>.get() and <DictPath>.apply_at_path() """
 		path = "/".join(list(path)) if isinstance(path, tuple) else path
 		self.set(path, value=value)
+
+	def __init__(self, dictionary: dict = {}, deep_copy: bool = False):
+		"""
+			Accept python dict or DictPath.
+		"""
+		if isinstance(dictionary, DictPath):
+			self.data = dictionary.data
+		elif isinstance(dictionary, dict):
+			self.data = dictionary
+		else:
+			raise Exception("dictionary must be a dict")
+		if deep_copy:
+			self.data = copy.deepcopy(self.data)
+
+	@property
+	def deepcopy(self) -> DictPath:
+		"""
+			Create a complete copy of a DictPath
+		"""
+		return DictPath(self, deep_copy=True)
+
+	@property
+	def dict(self) -> dict:
+		"""
+			Returns a reference to the dict.
+		"""
+		return self.data
+
+	def get(self, path: str) -> Union[DictPath, Any]:
+		"""
+			Get the value of the dictionary at the given path
+			dict.get("foo/bar/foo1/bar1") is like calling dict["foo"]["bar"]["foo1"]["bar1"].
+			Invalid paths return None without error.
+		"""
+		path = self.clean_path(path)
+		if path == "":
+			return self
+		current = self.data
+		for attr in path:
+			if isinstance(current, dict):
+				print(current, attr)
+				current = current.get(attr)
+			elif isinstance(current, list):
+				print(current, attr)
+				current = current[int(attr)]
+			elif current is None:
+				return None
+			else:
+				raise Exception(f"Your path is not a path of dicts (value at key {attr} is of type {type(current)})")
+		if isinstance(current, dict):
+			return DictPath(current)
+		return current
 
 def extract_dict(dictionary, path):
 	path = path[1:] if path.startswith('/') else path
