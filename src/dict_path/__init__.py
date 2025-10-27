@@ -6,7 +6,7 @@ import copy
 import json
 
 
-class DictPath(UserDict):
+class DictPath():
 	"""
 		DicPath is a normal dict but you can extract and inject the complex nested dict only using Path.
 	"""
