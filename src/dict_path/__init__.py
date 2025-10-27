@@ -55,31 +55,6 @@ class DictPath(UserDict):
 		path = path[1:] if path.startswith('/') else path
 		return path.split('/')
 
-	def get(self, path: str) -> Union[DictPath, Any]:
-		"""
-			Get the value of the dictionary at the given path
-			dict.get("foo/bar/foo1/bar1") is like calling dict["foo"]["bar"]["foo1"]["bar1"].
-			Invalid paths return None without error.
-		"""
-		path = self.clean_path(path)
-		if path == "":
-			return self
-		current = self.data
-		for attr in path:
-			if isinstance(current, dict):
-				print(current, attr)
-				current = current.get(attr)
-			elif isinstance(current, list):
-				print(current, attr)
-				current = current[int(attr)]
-			elif current is None:
-				return None
-			else:
-				raise Exception(f"Your path is not a path of dicts (value at key {attr} is of type {type(current)})")
-		if isinstance(current, dict):
-			return DictPath(current)
-		return current
-
 	def set(self, path: str, value=None):
 		"""
 			Set the value of the dictionary at the given path
